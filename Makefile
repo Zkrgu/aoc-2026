@@ -27,7 +27,7 @@ ${RUN}: run% : src/day%.js input/day%
 	@printf "\n"
 
 input/day%:
-	@curl -s -b session=${AOC_SESSION} -A "github.com/Zkrgu/aoc-2025 by xyzkrgu@gmail.com" https://adventofcode.com/${YEAR}/day/${patsubst 0%,%,$*}/input -o $@
+	@curl -k -s -b session=${AOC_SESSION} -A "github.com/Zkrgu/aoc-2026 by xyzkrgu@gmail.com" https://adventofcode.com/${YEAR}/day/${patsubst 0%,%,$*}/input -o $@
 
 clean:
 	rm bin/*
