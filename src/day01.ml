@@ -8,11 +8,11 @@ let rec read_input acc =
     with End_of_file -> List.rev(acc);;
 
 let occurences acc c = 
-    if acc |> IntMap.mem c then acc |> IntMap.update c (Option.map (fun n -> n+1)) else acc |> IntMap.add c 1;;
+    acc |> if acc |> IntMap.mem c then IntMap.update c (Option.map (fun n -> n+1)) else IntMap.add c 1;;
 
 let sort_occurences data =
     let map = List.fold_left (occurences) IntMap.empty data in
-    let list = map |> IntMap.to_list in
+    let list = IntMap.to_list map in
     let sorted_list = List.map fst (List.sort (fun a b -> compare (snd a) (snd b)) list) in
     sorted_list;;
 
