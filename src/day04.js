@@ -7,13 +7,13 @@ const lines = input.trim().split('\n');
 function getShortestSequence(line) {
     for (let i = 1; i <= line.length; ++i) {
         if (line.split('').every((char, j) => {
+            if (j < i) return true;
 
             let firstNonQ = line[j % i];
-            for (let k = 0; k < (line.length / i); ++k) {
-                firstNonQ = line[(j % i) + i * k]
-                if (firstNonQ !== "?") break;
+            for (let k = j % i; firstNonQ === "?" && k < line.length; k += i) {
+                firstNonQ = line[k]
             }
-            return char === "?" || line[j] === firstNonQ || firstNonQ === "?"
+            return char === "?" || char === firstNonQ
         })) {
             return i;
         }
