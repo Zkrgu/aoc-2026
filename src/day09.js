@@ -16,6 +16,15 @@ const baseTime = new Map([
     ['J', 13],
 ])
 
+const dirsToSymb = new Map([
+    ['DL', '7'],
+    ['DR', 'F'],
+    ['DU', '|'],
+    ['LR', '-'],
+    ['LU', 'J'],
+    ['RU', 'L'],
+]);
+
 function getPrintTime(x, y, trace) {
     const base = baseTime.get(trace);
     return base * (1 + 1000 * x + y);
@@ -91,20 +100,7 @@ function findCandidates(x, y, grid) {
 }
 
 function twoToDir(arr) {
-    switch (arr.sort().join('')) {
-        case 'DL':
-            return '7'
-        case 'DR':
-            return 'F'
-        case 'DU':
-            return '|'
-        case 'LR':
-            return '-'
-        case 'LU':
-            return 'J'
-        case 'RU':
-            return 'L'
-    }
+    return dirsToSymb.get(arr.sort().join(''))
 }
 
 function copyGrid(grid) {
@@ -125,7 +121,7 @@ function tryBacktracking(grid) {
                         const newGrid = copyGrid(grid);
                         newGrid[y][x] = newSymb;
                         applyTrivial(newGrid);
-                        if (hasLoop(newGrid) === "loop") continue;
+                        if (hasLoop(newGrid)) continue;
                         const ret = tryBacktracking(newGrid)
                         if (ret) return ret;
                     }
@@ -134,7 +130,7 @@ function tryBacktracking(grid) {
             }
         }
     }
-    if (isComplete(grid)) return grid;
+    return grid;
 }
 
 const newGrid = tryBacktracking(grid);
@@ -153,7 +149,7 @@ function hasLoop(grid) {
             const queue = [[x, y]];
 
             while (queue.length > 0) {
-                const node = queue.shift();
+                const node = queue.pop();
                 const key = node.join(',');
                 if (visited.has(key)) continue;
                 visited.add(key);
@@ -166,40 +162,12 @@ function hasLoop(grid) {
                     ++added;
                     queue.push(neigh);
                 }
-                if (added == 0 && neighs.length > 0 && visited.size !== cellCount) {
-                    return 'loop';
+                if (visited.size === cellCount) return false;
+                if (added == 0 && neighs.length > 0) {
+                    return true;
                 }
             }
         }
-}
-
-function isComplete(grid) {
-    const queue = [[0, 0]];
-
-    const visited = new Set();
-
-    const wallCount = grid.reduce((p, c) => p + c.reduce((q, d) => q + (d == "#" ? 1 : 0), 0), 0);
-    const cellCount = width * height - wallCount;
-
-    while (queue.length > 0) {
-        const node = queue.shift();
-        const key = node.join(',');
-        if (visited.has(key)) continue;
-        visited.add(key);
-        const symb = grid[node[1]][node[0]]
-        const neighs = getNeigh(node[0], node[1], symb);
-        let added = 0;
-        for (const neigh of neighs) {
-            const nkey = neigh.join(',');
-            if (visited.has(nkey)) continue;
-            ++added;
-            queue.push(neigh);
-        }
-        if (added == 0 && neighs.length > 0 && visited.size !== cellCount) {
-            return 'loop';
-        }
-    }
-    return visited.size == cellCount;
 }
 
 function getNeigh(x, y, symb) {
