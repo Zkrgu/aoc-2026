@@ -6,6 +6,12 @@ const grid = input.trim().split('\n').map(e => e.split(''));
 
 const height = grid.length;
 const width = grid[0].length;
+const wallCount = grid.reduce((p, c) => p + c.reduce((q, d) => q + (d == "#" ? 1 : 0), 0), 0);
+const cellCount = width * height - wallCount;
+
+function toIdx(x, y) {
+    return y * width + x;
+}
 
 const baseTime = new Map([
     ['|', 2],
@@ -30,7 +36,7 @@ function getPrintTime(x, y, trace) {
     return base * (1 + 1000 * x + y);
 }
 
-function applyTrivial(grid) {
+function applyTrivial(grid, link, size) {
     let changed = true;
     while (changed) {
         changed = false;
@@ -38,13 +44,19 @@ function applyTrivial(grid) {
             for (let x = 0; x < width; ++x) {
                 if (grid[y][x] != '.') continue;
                 const candidate = findCandidates(x, y, grid);
-                if (Array.isArray(candidate)) continue;
-                grid[y][x] = candidate;
+                if (Array.isArray(candidate)) {
+                    if (candidate[0].length > 2) return false;
+                    continue;
+                }
+                const canChange = tryPlace(x, y, grid, candidate, link, size);
+                if (!canChange) return false;
                 changed = true;
             }
         }
     }
+    return true;
 }
+
 function getTotalPrintTime(grid) {
     let printTime = 0;
     for (let y = 0; y < height; ++y) {
@@ -55,11 +67,6 @@ function getTotalPrintTime(grid) {
     }
     return printTime;
 }
-
-
-applyTrivial(grid)
-console.log(getTotalPrintTime(grid));
-
 
 function findCandidates(x, y, grid) {
     const certain = [];
@@ -107,7 +114,56 @@ function copyGrid(grid) {
     return grid.map(e => e.join('').split(''));
 }
 
-function tryBacktracking(grid) {
+const link = grid.flatMap((row, i) => row.map((_, j) => toIdx(j, i)));
+const size = new Array(width * height).fill(1);
+function find(link, x) {
+    if (x == link[x]) return x;
+    link[x] = find(link, link[x]);
+    return link[x];
+}
+function unite(link, size, x, y) {
+    x = find(link, x);
+    y = find(link, y);
+    if (size[x] < size[y]) {
+        const tmp = x;
+        x = y;
+        y = tmp;
+    }
+    size[x] += size[y];
+    link[y] = x;
+}
+
+function tryPlace(x, y, grid, symb, link, size) {
+    const key = toIdx(x, y);
+    const neighs = getNeigh(x, y, symb);
+
+    const n1Key = toIdx(...neighs[0])
+    const n2Key = toIdx(...neighs[1])
+
+    if (find(link, n1Key) == find(link, n2Key) && size[find(link, n1Key)] !== cellCount - 1) {
+        return false;
+    }
+    grid[y][x] = symb;
+    for (const neigh of neighs) {
+        const nKey = toIdx(...neigh);
+        if (["#", "."].includes(grid[neigh[1]][neigh[0]])) continue;
+        unite(link, size, key, nKey);
+    }
+    return true
+}
+
+for (let x = 0; x < width; ++x) for (let y = 0; y < height; ++y) {
+    if (["#", "."].includes(grid[y][x])) continue;
+    const key = toIdx(x, y);
+    for (const neigh of getNeigh(x, y, grid[y][x])) {
+        if (["#", "."].includes(grid[neigh[1]][neigh[0]])) continue;
+        const nKey = toIdx(...neigh);
+        if (find(link, key) === find(link, nKey)) continue;
+        unite(link, size, key, nKey);
+    }
+}
+
+function tryBacktracking(grid, link, size) {
     for (let y = 0; y < height; ++y) {
         for (let x = 0; x < width; ++x) {
             if (grid[y][x] != '.') continue;
@@ -119,10 +175,13 @@ function tryBacktracking(grid) {
                         if (dir1 === dir2) continue;
                         const newSymb = twoToDir([dir1, dir2]);
                         const newGrid = copyGrid(grid);
-                        newGrid[y][x] = newSymb;
-                        applyTrivial(newGrid);
-                        if (hasLoop(newGrid)) continue;
-                        const ret = tryBacktracking(newGrid)
+                        const newLink = [...link];
+                        const newSize = [...size];
+                        const placed = tryPlace(x, y, newGrid, newSymb, newLink, newSize);
+                        if (!placed) continue;
+                        const trivialWorks = applyTrivial(newGrid, newLink, newSize);
+                        if (!trivialWorks) continue;
+                        const ret = tryBacktracking(newGrid, newLink, newSize);
                         if (ret) return ret;
                     }
                 }
@@ -131,43 +190,6 @@ function tryBacktracking(grid) {
         }
     }
     return grid;
-}
-
-const newGrid = tryBacktracking(grid);
-console.log(getTotalPrintTime(newGrid));
-
-function hasLoop(grid) {
-    const visited = new Set();
-    const wallCount = grid.reduce((p, c) => p + c.reduce((q, d) => q + (d == "#" ? 1 : 0), 0), 0);
-    const cellCount = width * height - wallCount;
-
-
-    for (let y = 0; y < height; ++y)
-        for (let x = 0; x < width; ++x) {
-            if (grid[y][x] === "#" || grid[y][x] === ".") continue
-            if (visited.has(`${x},${y}`)) continue;
-            const queue = [[x, y]];
-
-            while (queue.length > 0) {
-                const node = queue.pop();
-                const key = node.join(',');
-                if (visited.has(key)) continue;
-                visited.add(key);
-                const symb = grid[node[1]][node[0]]
-                const neighs = getNeigh(node[0], node[1], symb);
-                let added = 0;
-                for (const neigh of neighs) {
-                    const nkey = neigh.join(',');
-                    if (visited.has(nkey)) continue;
-                    ++added;
-                    queue.push(neigh);
-                }
-                if (visited.size === cellCount) return false;
-                if (added == 0 && neighs.length > 0) {
-                    return true;
-                }
-            }
-        }
 }
 
 function getNeigh(x, y, symb) {
@@ -187,3 +209,8 @@ function getNeigh(x, y, symb) {
     }
     return [];
 }
+
+applyTrivial(grid, link, size)
+console.log(getTotalPrintTime(grid));
+const newGrid = tryBacktracking(grid, link, size);
+console.log(getTotalPrintTime(newGrid));
