@@ -168,25 +168,23 @@ function tryBacktracking(grid, link, size) {
         for (let x = 0; x < width; ++x) {
             if (grid[y][x] != '.') continue;
             const candidate = findCandidates(x, y, grid);
-            if (Array.isArray(candidate)) {
-                const first = candidate[0].length > 0 ? candidate[0] : candidate[1]
-                for (const dir1 of first) {
-                    for (const dir2 of candidate[1]) {
-                        if (dir1 === dir2) continue;
-                        const newSymb = twoToDir([dir1, dir2]);
-                        const newGrid = copyGrid(grid);
-                        const newLink = [...link];
-                        const newSize = [...size];
-                        const placed = tryPlace(x, y, newGrid, newSymb, newLink, newSize);
-                        if (!placed) continue;
-                        const trivialWorks = applyTrivial(newGrid, newLink, newSize);
-                        if (!trivialWorks) continue;
-                        const ret = tryBacktracking(newGrid, newLink, newSize);
-                        if (ret) return ret;
-                    }
+            const first = candidate[0].length > 0 ? candidate[0] : candidate[1]
+            for (const dir1 of first) {
+                for (const dir2 of candidate[1]) {
+                    if (dir1 === dir2) continue;
+                    const newSymb = twoToDir([dir1, dir2]);
+                    const newGrid = copyGrid(grid);
+                    const newLink = [...link];
+                    const newSize = [...size];
+                    const placed = tryPlace(x, y, newGrid, newSymb, newLink, newSize);
+                    if (!placed) continue;
+                    const trivialWorks = applyTrivial(newGrid, newLink, newSize);
+                    if (!trivialWorks) continue;
+                    const ret = tryBacktracking(newGrid, newLink, newSize);
+                    if (ret) return ret;
                 }
-                return false;
             }
+            return false;
         }
     }
     return grid;
